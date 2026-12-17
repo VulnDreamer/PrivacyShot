@@ -1,0 +1,52 @@
+[
+  {
+    "text": "Name: Zhang Wei  Phone: 13812345678",
+    "bbox": [
+      30,
+      34,
+      477,
+      56
+    ],
+    "confidence": 0.99
+  },
+  {
+    "text": "Email: zhang.wei@example.com",
+    "bbox": [
+      30,
+      89,
+      388,
+      111
+    ],
+    "confidence": 0.99
+  },
+  {
+    "text": "Card: 4111111111111111",
+    "bbox": [
+      30,
+      144,
+      320,
+      161
+    ],
+    "confidence": 0.99
+  },
+  {
+    "text": "IP: 192.168.1.100  Password: hunter2-demo",
+    "bbox": [
+      30,
+      199,
+      514,
+      216
+    ],
+    "confidence": 0.99
+  },
+  {
+    "text": "Address: 123 Example Road, Springfield",
+    "bbox": [
+      30,
+      254,
+      471,
+      276
+    ],
+    "confidence": 0.99
+  }
+]

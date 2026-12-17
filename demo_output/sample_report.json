@@ -1,0 +1,91 @@
+{
+  "sample": "demo_output/sample.png",
+  "blocks": "demo_output/sample_blocks.json",
+  "redacted": "demo_output/sample_redacted.png",
+  "findings": [
+    {
+      "kind": "name",
+      "text": "Zhang Wei",
+      "bbox": [
+        91,
+        34,
+        237,
+        56
+      ],
+      "region": "",
+      "confidence": 0.99
+    },
+    {
+      "kind": "phone",
+      "text": "13812345678",
+      "bbox": [
+        321,
+        34,
+        492,
+        56
+      ],
+      "region": "cn",
+      "confidence": 0.99
+    },
+    {
+      "kind": "email",
+      "text": "zhang.wei@example.com",
+      "bbox": [
+        104,
+        89,
+        403,
+        111
+      ],
+      "region": "",
+      "confidence": 0.99
+    },
+    {
+      "kind": "bank_card",
+      "text": "4111111111111111",
+      "bbox": [
+        93,
+        144,
+        336,
+        161
+      ],
+      "region": "",
+      "confidence": 0.99
+    },
+    {
+      "kind": "ipv4",
+      "text": "192.168.1.100",
+      "bbox": [
+        63,
+        199,
+        245,
+        216
+      ],
+      "region": "",
+      "confidence": 0.99
+    },
+    {
+      "kind": "secret",
+      "text": "hunter2-demo",
+      "bbox": [
+        358,
+        199,
+        528,
+        216
+      ],
+      "region": "",
+      "confidence": 0.99
+    },
+    {
+      "kind": "address",
+      "text": "123 Example Road, Springfield",
+      "bbox": [
+        121,
+        254,
+        485,
+        276
+      ],
+      "region": "",
+      "confidence": 0.99
+    }
+  ]
+}

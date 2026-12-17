@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "privacyshot"
+version = "0.1.0"
+description = "Local-only screenshot privacy redaction — detect phone numbers, IDs, bank cards, emails and secrets in images and cover them. Zero upload."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["privacy", "redaction", "screenshot", "ocr", "pii"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+dependencies = ["Pillow>=9"]
+
+[project.optional-dependencies]
+ocr = ["pytesseract>=0.3.10"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+privacyshot = "privacyshot.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/VulnDreamer/PrivacyShot"
+
+[tool.setuptools.packages.find]
+where = ["src"]
