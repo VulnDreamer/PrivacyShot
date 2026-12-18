@@ -21,6 +21,43 @@ finds phone numbers, ID numbers, bank cards, emails and secrets in the text,
 and covers them — **on your machine only. No upload, no network, ever.**
 The original file is never overwritten.
 
+## Windows x64 · v0.2.0
+
+[Download the ZIP and its SHA-256 file](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.2.0).
+Compare `Get-FileHash .\PrivacyShot-v0.2.0-windows-x64.zip` to the checksum.
+Extract the **whole** ZIP and double-click `PrivacyShot.exe`. Keep the console open while
+using the local page. Close it to stop the server. No separate Python or OCR installation.
+The executable is **unsigned**. If SmartScreen warns, verify the source and hash first.
+Only if you trust the build, select **More info → Run anyway** where available.
+
+Build locally on Windows with Python 3.12 x64 using `pip install -e ".[windows]"`
+and `python packaging/build_windows.py`. The onedir package avoids extracting the
+models at every launch. For source use, `pip install -e ".[rapid]"` on Python 3.10–3.12
+adds bundled RapidOCR. Fallback order is pytesseract, Tesseract CLI, unavailable.
+
+## Custom rules
+
+Open **Custom rules** to add, edit, disable or delete text, then run **Auto-detect**.
+Exact text trims outer spaces and matches substrings without regard to case by default.
+Use the case switch per rule. Advanced regex uses Python syntax. Test with fictional
+values first and avoid patterns with excessive backtracking. Empty matches are skipped.
+Invalid patterns block saving. A malformed rule file stops the scan with a generic error.
+The same style applies to manual, built-in and custom boxes.
+
+`scan` and `redact` read `~/.privacyshot/rules.json` or an explicit `--rules file.json`.
+Example local file with fictional values
+
+```json
+[{"text":"UID824679","name":"Player","mode":"exact","enabled":true,"case_sensitive":false},
+ {"text":"STAFF-[0-9]{5}","mode":"regex","enabled":false}]
+```
+
+Rules are local **plaintext**. Keep them outside synced folders. The editor reads them
+via loopback. With a nonempty file all finding values and CLI report paths are masked,
+including overlaps. Custom hits are marked `custom`. Default image exports use a neutral
+name with rules. Never put private text in manually chosen filenames. Review the image
+before sharing. OCR can miss text, and blur or mosaic can leave clues.
+
 ## Install
 
 ```bash
@@ -28,7 +65,7 @@ pip install -e .            # core (Pillow only)
 pip install -e ".[ocr]"     # + pytesseract (also needs the tesseract binary)
 ```
 
-OCR is **optional and pluggable**. Without tesseract, detection still works
+OCR is **optional and pluggable**. Without an OCR backend, detection still works
 on supplied text blocks (`--blocks`), and the web UI still supports fully
 manual box drawing. PrivacyShot never pretends OCR succeeded when it is
 unavailable: `scan` prints a clear warning, returns empty findings and
@@ -42,7 +79,7 @@ privacyshot demo --out demo_output
 
 # 2) Scan: JSON report of findings
 privacyshot scan shot.png --blocks blocks.json --regions cn,us,uk
-privacyshot scan shot.png            # uses OCR if tesseract is installed
+privacyshot scan shot.png            # uses an available OCR engine
 
 # 3) Redact: writes shot_redacted.png next to the original
 privacyshot redact shot.png --blocks blocks.json --style black
@@ -64,7 +101,7 @@ Redaction styles: `black` (solid, safest), `mosaic` (pixelate), `blur`
 Web UI: drag & drop an image → Auto-detect → click a box to remove it,
 drag on the image to add a manual box → choose a style → Export.
 
-## Coverage (v0.1.0)
+## Coverage
 
 Phone and ID formats are handled by a **pluggable per-region registry**
 (`src/privacyshot/detectors/phone.py`, `id_docs.py`). Adding a country =
@@ -113,9 +150,9 @@ or parentheses to reduce false positives. Use `--regions cn,us,...`
 
 ## Privacy promise
 
-- 100% local processing; no network calls in code or dependencies (Pillow only).
+- Images stay on this device. The web UI communicates over loopback.
 - Originals are never overwritten (the CLI refuses `-o` equal to the input).
-- OCR, when installed, also runs locally (tesseract).
+- OCR, when installed, also runs locally (RapidOCR or Tesseract).
 
 ## Limitations (honest list)
 

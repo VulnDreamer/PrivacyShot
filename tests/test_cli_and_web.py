@@ -58,7 +58,7 @@ def test_redact_cli_never_overwrites(tmp_path):
     rc = main(["redact", str(sample), "--blocks", str(demo_dir / "sample_blocks.json")])
     assert rc == 0
     assert sample.read_bytes() == before
-    assert (demo_dir / "sample_redacted.png").exists() or True  # demo already made one
+    assert (demo_dir / "sample_redacted_1.png").exists()
     out = tmp_path / "custom.png"
     rc = main(["redact", str(sample), "--blocks", str(demo_dir / "sample_blocks.json"),
                "-o", str(out)])
@@ -107,4 +107,5 @@ def test_version(capsys):
     with pytest.raises(SystemExit) as exc:
         main(["--version"])
     assert exc.value.code == 0
-    assert "0.1.0" in capsys.readouterr().out
+    from privacyshot import __version__
+    assert capsys.readouterr().out.strip() == f"privacyshot {__version__}"

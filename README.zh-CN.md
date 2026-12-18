@@ -20,6 +20,39 @@
 银行卡号、邮箱和密钥类字段并遮盖——**只在你自己的机器上处理：
 不上传、不联网，永远不会。** 原图永不被覆盖。
 
+## Windows x64 · v0.2.0
+
+[下载 ZIP 和 SHA-256 校验文件](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.2.0)。
+用 PowerShell 执行 `Get-FileHash .\PrivacyShot-v0.2.0-windows-x64.zip` 并核对校验值。
+**完整解压**后双击 `PrivacyShot.exe`，保留同目录的 `_internal`。浏览器会打开本地页面，
+关闭控制台即可停止。无需另装 Python 或 OCR。程序**未签名**，SmartScreen 可能警告。
+核对来源和校验值，确认信任后可在系统允许时选择“更多信息 → 仍要运行”。
+
+自行构建使用 Windows x64 和 Python 3.12，执行 `pip install -e ".[windows]"`，
+再执行 `python packaging/build_windows.py`。单目录版启动时无需解压模型。
+源码在 Python 3.10–3.12 下可选装 `pip install -e ".[rapid]"`。依次尝试 RapidOCR、
+pytesseract、Tesseract 命令行，均不可用时明确提示。
+
+## 自定义规则
+
+打开“自定义规则”添加、编辑、停用或删除规则，完成后重新识别。精确文本去掉首尾空白，
+整块或子串均可命中，默认忽略大小写，可逐条切换。高级正则使用 Python 语法，先用虚构值
+测试，避免可能长时间回溯的表达式。零长度命中跳过。非法正则无法保存，规则文件损坏时
+停止扫描并提示。所有框跟随全局打码样式。
+
+`scan` 和 `redact` 默认读 `~/.privacyshot/rules.json`，也能指定 `--rules file.json`。
+以下均为虚构示例。
+
+```json
+[{"text":"UID824679","name":"游戏编号","mode":"exact","enabled":true,"case_sensitive":false},
+ {"text":"STAFF-[0-9]{5}","mode":"regex","enabled":false}]
+```
+
+规则只以**明文**保存在本机，请勿放入同步目录。网页管理器通过回环地址读取。
+规则列表非空时，扫描与打码报告隐藏全部命中原文和输入输出路径，防止交叉泄露。
+自定义项标记为 `custom`。默认导出名不带原始文件名，自选文件名也请避开隐私文本。
+OCR 可能漏识别，马赛克与模糊也可能保留线索，分享前请复核遮挡效果。
+
 ## 安装
 
 ```bash
@@ -27,7 +60,7 @@ pip install -e .            # 核心（只需 Pillow）
 pip install -e ".[ocr]"     # + pytesseract（还需系统装 tesseract 本体）
 ```
 
-OCR 是**可选、可插拔**的。没装 tesseract 时，可以用 `--blocks` 传入
+OCR 是**可选、可插拔**的。没有可用的 OCR 时，可以用 `--blocks` 传入
 文字块 JSON 继续检测，网页界面也可以纯手动框选打码。OCR 不可用时
 PrivacyShot 绝不假装成功：`scan` 会明确警告、返回空结果并以退出码
 **2** 结束。
@@ -37,7 +70,7 @@ PrivacyShot 绝不假装成功：`scan` 会明确警告、返回空结果并以�
 ```bash
 privacyshot demo --out demo_output                       # 合成样例端到端演示（不需要 OCR）
 privacyshot scan shot.png --blocks blocks.json --regions cn,us,uk   # 只出 JSON 报告
-privacyshot scan shot.png                                # 装了 tesseract 就走 OCR
+privacyshot scan shot.png                                # 自动选择本地 OCR
 privacyshot redact shot.png --blocks blocks.json --style black     # 出 shot_redacted.png
 privacyshot serve                                        # 本地网页界面 127.0.0.1:8765
 ```
@@ -54,7 +87,7 @@ privacyshot serve                                        # 本地网页界面 12
 网页界面：拖入图片 → 自动检测 → 点框可取消、拖动可手动补框 →
 选样式 → 导出。
 
-## v0.1.0 覆盖范围
+## 覆盖范围
 
 电话和证件号采用**按地区可插拔的注册表**（`detectors/phone.py`、
 `detectors/id_docs.py`）：加一个国家 = 加一条规则（+校验）+ 一个
@@ -101,9 +134,9 @@ privacyshot serve                                        # 本地网页界面 12
 
 ## 隐私承诺
 
-- 100% 本地处理；代码和依赖（只有 Pillow）都不联网。
+- 图片在本机处理，网页界面只通过回环地址与本地服务通信。
 - 原图永不覆盖（`-o` 与原图相同会被 CLI 拒绝）。
-- OCR（如安装）同样在本地运行（tesseract）。
+- OCR（如安装）同样在本地运行（RapidOCR 或 Tesseract）。
 
 ## 已知局限（实话）
 

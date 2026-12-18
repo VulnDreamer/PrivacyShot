@@ -20,6 +20,13 @@ def test_full_latin_name_is_captured():
     assert names and names[0].text == "Zhang Wei"
 
 
+def test_ocr_joined_field_preserves_last_name():
+    blocks = [TextBlock("Name:Zhang WeiPhone:13812345678", [29, 28, 451, 52])]
+    names = _find(blocks, "name")
+    assert [n.text for n in names] == ["Zhang Wei"]
+    assert names[0].bbox[2] >= 210
+
+
 def test_name_stops_before_next_field():
     blocks = [TextBlock("Name: Mary Jane Watson Email: mary@example.com", [0, 0, 800, 30])]
     names = _find(blocks, "name")
@@ -54,4 +61,4 @@ def test_demo_redaction_covers_value_edges(tmp_path):
     for f in report["findings"]:
         x0, y0, x1, y1 = f["bbox"]
         region = img.crop((x0 + 6, y0 + 3, x1 - 6, y1 - 3))
-        assert set(region.getdata()) == {(0, 0, 0)}, f["kind"]
+        assert region.getbbox() is None, f["kind"]

@@ -42,7 +42,17 @@ def _name_value(text: str, pos: int):
     end = pos
     for m in re.finditer(r"[A-Za-z][A-Za-z.'\-]*", rest):
         word = m.group(0)
-        if words and (word.lower() in _FIELD_WORDS or rest[m.end():m.end() + 1] == ":"):
+        if rest[m.end():m.end() + 1] in (":", "："):
+            # OCR may join the last name to the next field, e.g. WeiPhone:.
+            joined = next((field for field in sorted(_FIELD_WORDS, key=len, reverse=True)
+                           if len(word) > len(field) and word.endswith(field.title())), None)
+            if joined:
+                words.append(word[:-len(joined)])
+                end = pos + m.end() - len(joined)
+                break
+            if words:
+                break
+        if words and word.lower() in _FIELD_WORDS:
             break
         if words and m.start() - (end - pos) > 2:  # gap too wide: new field
             break

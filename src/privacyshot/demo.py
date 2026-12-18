@@ -20,17 +20,25 @@ _LINES = [
 
 
 def _font(size=22):
-    for candidate in ("DejaVuSans.ttf",):
+    for candidate in ("DejaVuSans.ttf", "consola.ttf", "arial.ttf"):
         try:
             return ImageFont.truetype(candidate, size)
         except Exception:
             pass
-    return ImageFont.load_default()
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
 
 
 def generate_demo(out_dir, regions=None, style="black") -> dict:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    if any((out / name).exists() for name in
+           ("sample.png", "sample_redacted.png", "sample_report.json", "sample_blocks.json")):
+        # Keep previous demos and any pre-existing photos intact.
+        import tempfile
+        out = Path(tempfile.mkdtemp(prefix="demo-", dir=out))
     img = Image.new("RGB", (900, 320), (255, 255, 255))
     draw = ImageDraw.Draw(img)
     font = _font()

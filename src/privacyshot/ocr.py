@@ -1,17 +1,19 @@
 """Optional OCR adapter. Never fakes success.
 
-Backends, in order: pytesseract (if installed AND the tesseract binary is
-present), else the ``tesseract`` CLI directly. If neither is available the
-status is ``available: False`` and callers must say so honestly — detection
-can still run on user-supplied blocks JSON.
+RapidOCR uses only the ONNX files shipped in its wheel. Without that extra,
+source installations use pytesseract or the tesseract CLI as before.
 """
 from __future__ import annotations
 
 import io
 import json
+import math
 import shutil
 import subprocess
 import tempfile
+import threading
+from functools import lru_cache
+from importlib.util import find_spec
 from pathlib import Path
 
 from PIL import Image
@@ -19,35 +21,87 @@ from PIL import Image
 from .detectors import TextBlock
 
 
-def ocr_status() -> dict:
+BACKENDS = ("auto", "rapidocr", "tesseract")
+_inference = threading.Lock()
+
+
+@lru_cache(maxsize=1)
+def _engine():
+    from rapidocr_onnxruntime import RapidOCR
+    return RapidOCR(intra_op_num_threads=3, inter_op_num_threads=1)
+
+
+def _rapid_blocks(image):
+    # Serialize access to the cached sessions shared by the HTTP threads.
+    with _inference:
+        rows, _ = _engine()(image.convert("RGB"))
+    blocks = []
+    for points, text, score in rows or []:
+        if not text.strip():
+            continue
+        xs, ys = zip(*points)
+        bbox = [max(0, math.floor(min(xs))), max(0, math.floor(min(ys))),
+                min(image.width, math.ceil(max(xs))), min(image.height, math.ceil(max(ys)))]
+        if bbox[0] < bbox[2] and bbox[1] < bbox[3]:
+            blocks.append(TextBlock(text, bbox, float(score)))
+    return blocks
+
+
+def _unavailable(message):
+    return {"available": False, "backend": None,
+            "message": "OCR unavailable: " + message + ". Supply --blocks or draw boxes manually."}
+
+
+def ocr_status(backend="auto") -> dict:
+    if backend not in BACKENDS:
+        raise ValueError("unknown OCR backend")
+    if backend != "tesseract" and find_spec("rapidocr_onnxruntime") is not None:
+        return {"available": True, "backend": "rapidocr",
+                "message": "RapidOCR (local ONNX models)"}
+    if backend == "rapidocr":
+        return _unavailable("RapidOCR is not installed")
     binary = shutil.which("tesseract")
+    if not binary:
+        return _unavailable("tesseract executable not found")
     try:
         import pytesseract  # noqa: F401
         has_pt = True
     except Exception:
         has_pt = False
-    if binary and has_pt:
+    if has_pt:
         return {"available": True, "backend": "pytesseract",
                 "message": f"tesseract at {binary}"}
-    if binary:
-        return {"available": True, "backend": "tesseract-cli",
-                "message": f"tesseract at {binary}"}
-    return {"available": False, "backend": None,
-            "message": "OCR unavailable: tesseract binary not found and "
-                       "pytesseract not installed. Install tesseract "
-                       "(e.g. apt install tesseract-ocr / brew install "
-                       "tesseract) or supply --blocks blocks.json."}
+    return {"available": True, "backend": "tesseract-cli",
+            "message": f"tesseract at {binary}"}
 
 
-def extract_blocks(image: Image.Image):
+def extract_blocks(image: Image.Image, backend="auto"):
     """Return (blocks, status). blocks is [] when OCR is unavailable."""
-    status = ocr_status()
+    status = ocr_status(backend)
     if not status["available"]:
         return [], status
+    if status["backend"] == "rapidocr":
+        try:
+            return _rapid_blocks(image), status
+        except Exception as exc:
+            msg = f"RapidOCR failed ({type(exc).__name__})"
+            if backend != "auto":
+                return [], _unavailable(msg)
+            status = ocr_status("tesseract")
+            if not status["available"]:
+                return [], _unavailable(msg + " and tesseract was not found")
+            status["message"] = msg + ". Using " + status["message"]
+    try:
+        return _tesseract(image, status)
+    except Exception as exc:
+        return [], _unavailable(f"tesseract failed ({type(exc).__name__})")
+
+
+def _tesseract(image, status):
     if status["backend"] == "pytesseract":
         import pytesseract
         data = pytesseract.image_to_data(image, output_type=pytesseract.Output.DICT)
-        blocks, current = [], {}
+        blocks = []
         n = len(data.get("text", []))
         # group words by (block_num, par_num, line_num)
         lines: dict = {}

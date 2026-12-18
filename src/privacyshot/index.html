@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>PrivacyShot</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#002fa7;--ink:#131923;--line:#d9dfe9;--quiet:#546176}
+body{margin:0;background:#f6f8fc;color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main{width:min(1136px,92%);margin:auto}
+nav,.logo,.tools,.local,.row{display:flex;align-items:center;gap:12px}
+nav{height:76px;justify-content:space-between}
+.logo{font-size:23px;font-weight:700;letter-spacing:-.8px}
+.logo svg{width:38px;height:38px}
+.local{font-size:14px;color:#315146;gap:7px}
+.local:before{content:"";width:8px;height:8px;background:#138356;border-radius:50%}
+main{margin-top:clamp(22px,5vh,56px);padding-bottom:28px}
+h1{font-size:clamp(24px,3.5vw,36px);letter-spacing:-.6px;margin:0}
+p{margin:5px 0 0;color:var(--quiet)}
+.row{justify-content:space-between;flex-wrap:wrap}
+button,select{font:inherit;font-weight:600;cursor:pointer;background:white;color:var(--ink);padding:10px 16px;border:1px solid #cdd5e2;border-radius:9px}
+button:hover:enabled,select:hover{border-color:var(--blue);color:var(--blue)}
+button.primary{background:var(--blue);color:white;border-color:var(--blue)}
+button.primary:hover:enabled{background:#00247e;color:white}
+button:disabled,select:disabled{opacity:.44;cursor:default}
+#drop{position:relative;overflow:hidden;background:white;border-radius:16px;border:1px solid var(--line);margin:26px 0 16px}
+#stage{display:grid;place-items:center;min-height:clamp(300px,48vh,590px);padding:24px;background:radial-gradient(#dbe1ed .95px,transparent 1px) 0 0/17px 17px}
+#empty{padding:36px 24px;text-align:center;background:white;border:1px dashed #a6b7dc;border-radius:14px;width:min(460px,100%)}
+#empty svg{width:60px;height:60px;margin-bottom:8px}
+#empty b{display:block;font-size:19px;margin-bottom:4px}
+#choose{margin-top:21px;min-width:156px}
+#cv{max-width:100%;height:auto;box-shadow:0 3px 20px #20345519;touch-action:none;cursor:crosshair}
+#drop.over{outline:3px solid var(--blue)}
+.tools{border-top:1px solid var(--line);padding:17px 20px;flex-wrap:wrap}
+#exportBtn{margin-left:auto}
+#status{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+#details{font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:650px){
+ nav{height:64px}.local{display:none}.logo{font-size:20px;gap:8px}.logo svg{width:32px}
+ .local{font-size:12px}#stage{padding:12px;min-height:260px}
+ #empty{padding:20px 8px}.tools{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:12px}
+ .tools>*{min-width:0;text-align:center;font-size:14px;padding:10px 3px}
+ #exportBtn{margin:0;grid-column:span 2}#drop{margin-top:18px}
+}
+dialog{width:min(520px,94%);max-height:90vh;border:0;border-radius:16px;padding:22px;color:var(--ink)}
+dialog::backdrop{background:#11193477}
+dialog h2{margin:0;font-size:21px}
+dialog input:not([type=checkbox]){display:block;width:100%;padding:10px;border:1px solid #cdd5e2;border-radius:8px;font:inherit;margin:5px 0 12px}
+dialog label{font-size:14px}
+dialog button{padding:7px 12px}
+#ruleList{max-height:28vh;overflow:auto;margin:12px 0}
+#ruleList div{border-bottom:1px solid var(--line);padding:9px 0;display:flex;align-items:center;gap:6px}
+#ruleList span{flex:1;overflow-wrap:anywhere}
+#ruleError{color:#aa270e;min-height:24px}
+</style>
+</head>
+<body>
+<header><nav>
+<div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#002fa7" rx="12"/><path d="M10 18v-7h8m12 0h8v7M10 30v7h8m12 0h8v-7" stroke="white" fill="none" stroke-width="3.5"/><path stroke="#10151f" stroke-width="9" d="M8 24h32"/></svg>PrivacyShot</div>
+<div class="row"><button id="rules" data-en="Custom rules">自定义规则</button><span class="local" data-en="On this device only">仅在本机处理</span></div>
+</nav></header>
+<dialog id="editor">
+<div class="row"><h2 data-en="Custom rules">自定义规则</h2><button id="closeRules" data-en="Done">完成</button></div>
+<p data-en="Stored locally. Scan again after edits.">规则只保存在本机。修改后请重新识别。</p>
+<div id="ruleList"></div>
+<form id="ruleForm" autocomplete="off">
+<label><span data-en="Label (optional)">备注名（可选）</span><input id="note" spellcheck="false"></label>
+<label><span data-en="Text or pattern">规则文本或表达式</span><input required id="value" type="password" autocomplete="new-password" spellcheck="false"></label>
+<div class="row">
+<select id="mode" aria-label="Mode"><option value="exact" data-en="Exact text">精确文本</option><option value="regex" data-en="Regex">正则表达式</option></select>
+<label><input type="checkbox" id="sensitive"><span data-en="Case sensitive">区分大小写</span></label>
+<label><input type="checkbox" id="enabled" checked><span data-en="Enabled">启用</span></label>
+</div>
+<p id="ruleError" role="alert"></p>
+<div class="row"><button type="reset" data-en="Clear">清空</button><button id="saveRule" class="primary" data-en="Add rule">添加规则</button></div>
+</form></dialog>
+<main>
+<div class="row"><div>
+<h1 data-en="Redact a screenshot">截图打码</h1>
+<p data-en="Detect sensitive text, check each box, then save a copy.">识别敏感信息，复核遮挡范围，再导出副本。</p>
+</div><button id="change" hidden data-en="Change image">更换图片</button></div>
+<section id="drop">
+<div id="stage">
+<div id="empty">
+<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="4" y="6" width="56" height="52" rx="13" fill="#edf2ff"/><g stroke="#002fa7" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><rect x="15" y="16" width="34" height="32" rx="5"/><circle cx="25" cy="26" r="3"/><path d="m16 41 8-7 6 5 9-10 9 10"/></g></svg>
+<b data-en="Drop an image here">拖放截图到这里</b>
+<p>PNG · JPEG · WebP · BMP</p>
+<button id="choose" class="primary" data-en="Choose image">选择图片</button>
+</div>
+<input id="file" hidden type="file" accept="image/png,image/jpeg,image/webp,image/bmp">
+<canvas id="cv" hidden></canvas></div>
+<div class="tools">
+<button id="detectBtn" disabled data-en="Auto-detect">自动识别</button>
+<select id="style" aria-label="Style">
+<option value="black" data-en="Solid black">纯黑遮挡</option>
+<option value="mosaic" data-en="Mosaic">马赛克</option>
+<option value="blur" data-en="Blur">模糊</option>
+</select>
+<button id="exportBtn" class="primary" disabled data-en="Export PNG">导出 PNG</button>
+</div></section>
+<div id="status" role="status" data-en="Waiting for an image">等待选择图片</div>
+<p id="details" data-en="Drag to add a box. Tap a box to remove it. Solid black gives the strongest coverage.">拖动补框，点击已有框可取消。敏感信息建议用纯黑遮挡。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
+const cn=navigator.language.startsWith('zh'), t=(zh,en)=>cn?zh:en;
+if(!cn){document.documentElement.lang='en';document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en)}
+let img=null, source='', filename='', boxes=[], drag=null, busy=false, ticket=0;
+let rules=[],editing=-1;
+async function ruleRequest(body){
+ const result=await fetch('/api/rules',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!result.ok)throw Error();
+ return result.json()
+}
+$('rules').onclick=async()=>{
+ try{rules=(await ruleRequest({})).rules;renderRules();$('editor').showModal()}
+ catch{statusMsg(t('无法读取本地规则，请检查规则文件。','Check the local rules file.'))}
+};
+$('closeRules').onclick=()=>$('editor').close();
+$('editor').onclose=()=>{rules=[];$('ruleForm').reset();$('ruleList').replaceChildren()};
+$('ruleForm').onreset=()=>{editing=-1;$('saveRule').textContent=t('添加规则','Add rule');$('ruleError').textContent=''};
+async function persist(next){
+ try{
+  await ruleRequest({rules:next});rules=next;renderRules();
+  if(img){boxes=boxes.filter(b=>b.manual);draw();statusMsg(t('规则已更新，请重新识别。','Rules updated. Scan again.'))}
+ }catch{$('ruleError').textContent=t('保存失败，请检查正则表达式和规则文本。','Cannot save. Check the pattern and text.')}
+}
+function renderRules(){
+ $('ruleForm').reset();$('ruleList').replaceChildren();
+ rules.forEach((r,i)=>{
+  const row=document.createElement('div'),label=document.createElement('span');
+  label.textContent=(r.name||('#'+(i+1)))+' · ******';row.append(label);
+  function action(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;row.append(b)}
+  action(r.enabled===false?t('启用','Enable'):t('停用','Disable'),()=>persist(rules.map((x,j)=>j===i?{...x,enabled:x.enabled===false}:x)));
+  action(t('编辑','Edit'),()=>{editing=i;$('value').value=r.text;$('note').value=r.name||'';$('enabled').checked=r.enabled!==false;
+   $('mode').value=r.mode||'exact';$('sensitive').checked=!!r.case_sensitive;$('saveRule').textContent=t('保存','Save')});
+  action(t('删除','Delete'),()=>persist(rules.filter((_,j)=>j!==i)));
+  $('ruleList').append(row)
+ })
+}
+$('ruleForm').onsubmit=e=>{
+ e.preventDefault();
+ const next=rules.slice();
+ next[editing<0?next.length:editing]={text:$('value').value,name:$('note').value,mode:$('mode').value,
+ enabled:$('enabled').checked,case_sensitive:$('sensitive').checked};
+ persist(next)
+};
+const statusMsg=s=>$('status').textContent=s;
+const count=()=>statusMsg(t('共 '+boxes.length+' 处遮挡，请检查是否遗漏。',boxes.length+' boxes. Check for missed text before sharing.'));
+function draw(){
+ $("rules").disabled=busy;
+ if(img) ctx.drawImage(img,0,0);
+ if(img){
+  ctx.lineWidth=Math.max(2,2*cv.width/cv.clientWidth);
+  const paint=([x,y,r,b],manual,custom)=>{ctx.fillStyle=custom?'#10151f':manual?'#002fa733':'#e33a2629';ctx.strokeStyle=manual?'#002fa7':'#d03521';
+   if(custom)ctx.fillRect(x-4,y-4,r-x+8,b-y+8);else ctx.fillRect(x,y,r-x,b-y);ctx.strokeRect(x,y,r-x,b-y)};
+  boxes.forEach(b=>paint(b.rect,b.manual,b.custom)); if(drag)paint(drag,true)
+ }
+ for(const id of ['detectBtn','style']) $(id).disabled=busy||!img;
+ $('exportBtn').disabled=busy||!boxes.length;
+}
+async function loadFile(f){
+ if(!f||$('editor').open)return;
+ const seq=++ticket;busy=true;drag=img=null;source='';boxes=[];
+ cv.hidden=$('change').hidden=true;$('empty').hidden=false;draw();
+ statusMsg(t('正在读取图片…','Opening image…'));
+ try{
+  if(!/^image\/(png|jpeg|webp|bmp)$/.test(f.type)||f.size>32*1024*1024)throw Error();
+  const url=URL.createObjectURL(f), next=new Image();
+  try{next.src=url;await next.decode()}finally{URL.revokeObjectURL(url)}
+  if(seq!==ticket)return;
+  if(next.naturalWidth*next.naturalHeight>32000000)throw Error();
+  const data=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=fail;r.readAsDataURL(f)});
+  if(seq!==ticket)return;
+  img=next;source=data;filename='PrivacyShot_redacted.png';
+  cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+  cv.hidden=$('change').hidden=false;$('empty').hidden=true;
+  statusMsg(t('点击自动识别，或直接拖动补框。','Choose Auto-detect or drag to add a box.'));
+ }catch{if(seq===ticket)statusMsg(t('请使用 32 MB、3200 万像素以内的 PNG、JPEG、WebP 或 BMP 图片。','Use a PNG, JPEG, WebP or BMP up to 32 MB and 32 MP.'))}
+ finally{if(seq===ticket){busy=false;draw()}}
+}
+$('choose').onclick=$('change').onclick=()=>$('file').click();
+$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+
+document.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
+document.ondragleave=()=>$('drop').classList.remove('over');
+document.ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');loadFile(e.dataTransfer.files[0])};
+async function run(mode){
+ if(!img||busy)return;
+ const seq=ticket;drag=null;busy=true;draw();
+ $('rules').disabled=true;
+ const detect=mode==='detect';
+ statusMsg(detect?t('正在本机识别…','Detecting on device…'):t('正在生成副本…','Rendering a copy…'));
+ try{
+  const res=await fetch('/api/'+(detect?'detect':'redact'),{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({image_base64:source,boxes:boxes.map(b=>b.rect),style:$('style').value})});
+  if(res.status===422){statusMsg(t('本地规则无效，请检查规则文件。','Check your local rules file.'));return}
+  if(!res.ok)throw Error();
+  const data=await res.json();
+  if(seq!==ticket)return;
+  if(detect){
+   if(!data.ocr_status.available){statusMsg(t('本机 OCR 不可用，请手动框选。','OCR unavailable. Draw boxes manually.'));return}
+   boxes=boxes.filter(b=>b.manual).concat(data.findings.map(f=>({rect:f.bbox,custom:f.kind==='custom'})));count();
+  }else{
+   const url='data:image/png;base64,'+data.image_base64;
+   {
+    const a=document.createElement('a');a.href=url;a.download=filename;a.click();
+    statusMsg(t('已生成打码副本','Copy ready')+' · '+filename);
+   }
+  }
+ }catch{if(seq===ticket)statusMsg(t('处理失败，请检查图片和本地服务。','Could not process image. Check the local server.'))}
+ finally{if(seq===ticket){busy=false;draw()}}
+}
+$('detectBtn').onclick=()=>run('detect');
+$('exportBtn').onclick=()=>run('export');
+function pos(e){const r=cv.getBoundingClientRect();
+ return [Math.max(0,Math.min(cv.width,Math.round((e.clientX-r.left)*cv.width/r.width))),
+         Math.max(0,Math.min(cv.height,Math.round((e.clientY-r.top)*cv.height/r.height)))]}
+cv.onpointerdown=e=>{if(!img||busy||!e.isPrimary||e.button!==0)return;
+ cv.setPointerCapture(e.pointerId);drag=[...pos(e),...pos(e)]};
+cv.onpointermove=e=>{if(drag&&e.isPrimary){drag.splice(2,2,...pos(e));draw()}};
+cv.onpointercancel=()=>{drag=null;draw()};
+cv.onpointerup=e=>{
+ if(!drag||!e.isPrimary)return;
+ const [x,y]=drag,[r,b]=pos(e);drag=null;
+ const tol=4*cv.width/cv.clientWidth;
+ if(Math.abs(x-r)<tol&&Math.abs(y-b)<tol){
+  const i=boxes.findIndex(({rect:[l,u,w,h]})=>x>=l&&x<=w&&y>=u&&y<=h);
+  if(i>=0){boxes.splice(i,1)}
+ }else if(x!==r&&y!==b){boxes.push({manual:true,rect:[Math.min(x,r),Math.min(y,b),Math.max(x,r),Math.max(y,b)]})}
+ count();draw()
+};
+draw();
+</script></body></html>

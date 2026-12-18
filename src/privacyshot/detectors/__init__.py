@@ -18,6 +18,7 @@ from . import phone as phone_mod
 from . import id_docs
 from . import finance
 from . import labels
+from ..rules import matches
 
 # All region codes understood by --regions. "e164" and "generic" are
 # cross-region detectors that are always part of "all".
@@ -110,7 +111,7 @@ def _spans_for_block(text: str, regions: set[str]):
 
 
 def detect(blocks: Iterable[TextBlock | dict],
-           regions: Optional[Iterable[str] | str] = None) -> list[Finding]:
+           regions: Optional[Iterable[str] | str] = None, *, rules=()) -> list[Finding]:
     """Run all detectors over text blocks. Returns de-overlapped findings."""
     region_set = normalize_regions(regions)
     findings: list[Finding] = []
@@ -127,11 +128,13 @@ def detect(blocks: Iterable[TextBlock | dict],
             if any(not (s[1] <= k[0] or s[0] >= k[1]) for k in kept):
                 continue
             kept.append(s)
+        # Keep overlapping custom matches, including those inside global findings.
+        kept.extend((a, b, "custom", "", "") for a, b in matches(text, rules))
         for start, end, kind, matched, region in kept:
             findings.append(Finding(
-                kind=kind, text=matched,
+                kind=kind, text="******" if rules else matched,
                 bbox=_sub_box(block.bbox, len(text), start, end),
                 region=region, confidence=block.confidence,
-                block_text=text))
+                block_text="" if rules else text))
     findings.sort(key=lambda f: (f.bbox[1], f.bbox[0]))
     return findings

@@ -1,0 +1,94 @@
+{
+  "image": "demo/sample.png",
+  "ocr_status": {
+    "available": true,
+    "backend": "rapidocr",
+    "message": "RapidOCR (local ONNX models)"
+  },
+  "findings": [
+    {
+      "kind": "name",
+      "text": "Zhang Wei",
+      "bbox": [
+        81,
+        28,
+        236,
+        52
+      ],
+      "region": "",
+      "confidence": 0.9813833140557812
+    },
+    {
+      "kind": "phone",
+      "text": "13812345678",
+      "bbox": [
+        285,
+        28,
+        467,
+        52
+      ],
+      "region": "cn",
+      "confidence": 0.9813833140557812
+    },
+    {
+      "kind": "email",
+      "text": "zhang.wei@example.com",
+      "bbox": [
+        90,
+        85,
+        382,
+        106
+      ],
+      "region": "",
+      "confidence": 0.9875494705306159
+    },
+    {
+      "kind": "bank_card",
+      "text": "4111111111111111",
+      "bbox": [
+        79,
+        141,
+        309,
+        158
+      ],
+      "region": "",
+      "confidence": 0.9920290566626049
+    },
+    {
+      "kind": "secret",
+      "text": "hunter2-demo",
+      "bbox": [
+        353,
+        196,
+        535,
+        214
+      ],
+      "region": "",
+      "confidence": 0.9915085491679964
+    },
+    {
+      "kind": "ipv4",
+      "text": "192.168.1.100",
+      "bbox": [
+        54,
+        197,
+        252,
+        213
+      ],
+      "region": "",
+      "confidence": 0.9904436245560646
+    },
+    {
+      "kind": "address",
+      "text": "123 Example Road,Springfield",
+      "bbox": [
+        116,
+        249,
+        500,
+        271
+      ],
+      "region": "",
+      "confidence": 0.9581677830881543
+    }
+  ]
+}
