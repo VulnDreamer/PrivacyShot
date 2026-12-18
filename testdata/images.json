@@ -1,0 +1,5 @@
+[
+  {"file":"demo.png","expected":["address","bank_card","email","ipv4","name","phone","secret"]},
+  {"file":"contact.png","expected":["address","email","ipv4","name","phone"]},
+  {"file":"uid.png","rules":[{"text":"UID824679"}],"expected":["custom","custom"]}
+]

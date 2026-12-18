@@ -18,7 +18,7 @@
 
 Local-only screenshot privacy redaction. Drop in a screenshot, PrivacyShot
 finds phone numbers, ID numbers, bank cards, emails and secrets in the text,
-and covers them — **on your machine only. No upload, no network, ever.**
+and covers them — **on your device. No cloud OCR or automatic uploads.**
 The original file is never overwritten.
 
 ## Windows x64 · v0.2.0
@@ -57,6 +57,27 @@ via loopback. With a nonempty file all finding values and CLI report paths are m
 including overlaps. Custom hits are marked `custom`. Default image exports use a neutral
 name with rules. Never put private text in manually chosen filenames. Review the image
 before sharing. OCR can miss text, and blur or mosaic can leave clues.
+
+## Android · v0.3.0
+
+[Download the test-signed APK and SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.3.0).
+Android 10+ (API 29, target 35). Supports arm64-v8a, armeabi-v7a, x86 and x86_64.
+The app uses bundled ML Kit Chinese/Latin OCR. The merged manifest has **no INTERNET
+permission** and requests no broad storage access. Select a local image in the system
+picker or share an image to PrivacyShot. Tap a box to remove it, drag to draw or move,
+and drag the bottom-right handle to resize. Save writes a new PNG to
+`Pictures/PrivacyShot`. Share hands a redacted copy to the app you choose.
+
+The Android UI is in Chinese. **规则** manages local rules, **地区** selects regions.
+Finish with **完成** to apply edits. Rules use private app storage with Android backup
+disabled. Use regex syntax common to Python and Android, since engine-specific features
+can differ. Android and Windows never sync rules. Avoid sensitive data in labels.
+Changing phones or uninstalling can delete rules. This build uses a debug certificate,
+so a build signed with another key cannot update it in place.
+
+Build from `android/` with JDK 17, Android SDK 35 and build-tools 35.0.0.
+Run `./gradlew testDebugUnitTest assembleDebug` or use `gradlew.bat` on Windows.
+See [verification](docs/android-v0.3.0.md) and [contributing](CONTRIBUTING.md).
 
 ## Install
 
