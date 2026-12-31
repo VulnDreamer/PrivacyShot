@@ -32,6 +32,27 @@ def _engine():
 
 
 def _rapid_blocks(image):
+    if image.height <= 2400:
+        return _rapid_tile(image)
+    blocks = []
+    seen = set()
+    # Overlap tiles so a line on the seam can be recognized in full.
+    for y in range(0, image.height, 1856):
+        end = min(y + 2048, image.height)
+        with image.crop((0, y, image.width, end)) as tile:
+            for block in _rapid_tile(tile):
+                x, top, right, bottom = block.bbox
+                rect = (x, top + y, right, bottom + y)
+                key = (block.text, rect)
+                if key not in seen:
+                    seen.add(key)
+                    blocks.append(TextBlock(block.text, list(rect), block.confidence))
+        if end == image.height:
+            break
+    return blocks
+
+
+def _rapid_tile(image):
     # Serialize access to the cached sessions shared by the HTTP threads.
     with _inference:
         rows, _ = _engine()(image.convert("RGB"))

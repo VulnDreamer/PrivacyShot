@@ -10,6 +10,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OfflineTest {
+    @Test fun qrAndTallScreenshot() {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val order = assets.open("qr-order.png").use { BitmapFactory.decodeStream(it)!! }
+        val qr = LocalOcr.codes(order).single()
+        assertTrue(qr.text.isEmpty())
+        val (x, y, r, b) = qr.bbox
+        assertTrue(820 in x..r && 270 in y..b)
+        val rect = RectF(x.toFloat(), y.toFloat(), r.toFloat(), b.toFloat())
+        val out = Render.apply(order, listOf(rect), Style.BLACK)
+        assertTrue(LocalOcr.codes(out).isEmpty())
+        val tall = Bitmap.createBitmap(order.width, 3200, Bitmap.Config.ARGB_8888)
+        Canvas(tall).apply {
+            drawColor(Color.WHITE)
+            drawBitmap(order, 0f, 2500f, null)
+        }
+        assertTrue(Detector.detect(LocalOcr.read(tall)).any {
+            it.kind == "email" && it.bbox[1] > 2700
+        })
+    }
+
     @Test fun imageParity() {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         val cases = JSONArray(assets.open("images.json").bufferedReader().use { it.readText() })

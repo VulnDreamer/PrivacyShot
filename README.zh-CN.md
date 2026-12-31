@@ -1,29 +1,24 @@
 # PrivacyShot 截图隐私打码
 
-```text
-  ██████╗ ██████╗ ██╗██╗   ██╗ █████╗  ██████╗██╗   ██╗
-  ██╔══██╗██╔══██╗██║██║   ██║██╔══██╗██╔════╝╚██╗ ██╔╝
-  ██████╔╝██████╔╝██║██║   ██║███████║██║      ╚████╔╝
-  ██╔═══╝ ██╔══██╗██║╚██╗ ██╔╝██╔══██║██║       ╚██╔╝
-  ██║     ██║  ██║██║ ╚████╔╝ ██║  ██║╚██████╗   ██║
-  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝  ╚═╝  ╚═╝ ╚═════╝   ╚═╝
-  ███████╗██╗  ██╗ ██████╗ ████████╗
-  ██╔════╝██║  ██║██╔═══██╗╚══██╔══╝
-  ███████╗███████║██║   ██║   ██║
-  ╚════██║██╔══██║██║   ██║   ██║
-  ███████║██║  ██║╚██████╔╝   ██║
-  ╚══════╝╚═╝  ╚═╝ ╚═════╝    ╚═╝
-        mask it before you share it · 100% local
+## 本机复核截图 · v0.4.0
+
+[Windows x64 免安装包](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-windows-x64.zip) · [Android 测试签名 APK](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-android.apk)
+
+网页和安卓端一次可选 20 张静态图片，支持二维码定位、长截图分段文字识别和脱敏副本复查。复查仍可能漏检，请目视检查后分享。
+
+- **Windows** · 按 Win + Shift + S 截图，再回到页面按 Ctrl + V。也可拖入多张图片。按原图大小查看、补框、预览并确认后，可单独下载 PNG 或导出已确认的 ZIP。修改遮挡后须重新确认。刷新页面会清空队列。每张最多 32 MiB、3200 万像素，单边不超过 32767 像素。输出总量超过约 35 MiB 时请逐张导出。
+- **Android** · 可从相册多选或分享多张图片，保存和分享前均需核对预览。保存后自动前进，跳过会丢弃本张编辑。队列临时保留，每张最多 2400 万像素。
+- **Python 3.10+** · 以下命令安装带 OCR 和二维码依赖的本地网页工具。命令行 scan 和 redact 仍仅检测文字。
+
+```bash
+python -m pip install "privacyshot[rapid]==0.4.0"
+privacyshot serve --open-browser
 ```
 
-纯本地的截图隐私打码工具。把截图放进来，自动找出手机号、证件号、
-银行卡号、邮箱和密钥类字段并遮盖——**只在你自己的机器上处理：
-不使用云端 OCR，不自动上传。** 原图永不被覆盖。
+## Windows x64 · v0.4.0
 
-## Windows x64 · v0.2.0
-
-[下载 ZIP 和 SHA-256 校验文件](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.2.0)。
-用 PowerShell 执行 `Get-FileHash .\PrivacyShot-v0.2.0-windows-x64.zip` 并核对校验值。
+[下载 ZIP 和 SHA-256 校验文件](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.4.0)。
+用 PowerShell 执行 `Get-FileHash .\PrivacyShot-v0.4.0-windows-x64.zip` 并核对校验值。
 **完整解压**后双击 `PrivacyShot.exe`，保留同目录的 `_internal`。浏览器会打开本地页面，
 关闭控制台即可停止。无需另装 Python 或 OCR。程序**未签名**，SmartScreen 可能警告。
 核对来源和校验值，确认信任后可在系统允许时选择“更多信息 → 仍要运行”。
@@ -53,9 +48,9 @@ pytesseract、Tesseract 命令行，均不可用时明确提示。
 自定义项标记为 `custom`。默认导出名不带原始文件名，自选文件名也请避开隐私文本。
 OCR 可能漏识别，马赛克与模糊也可能保留线索，分享前请复核遮挡效果。
 
-## Android · v0.3.0
+## Android · v0.4.0
 
-[下载测试签名 APK 和 SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.3.0)。
+[下载测试签名 APK 和 SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.4.0)。
 支持 Android 10 及以上（最低 API 29，目标 API 35），包含 arm64-v8a、armeabi-v7a、
 x86、x86_64。内置 ML Kit 中文和拉丁文字识别模型。合并后的清单**没有 INTERNET
 权限**，不申请全盘存储权限。用系统选图器选本地图片，或从相册分享到 PrivacyShot。

@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privacyshot"
-version = "0.2.0"
+version = "0.4.0"
 description = "Local-only screenshot privacy redaction — detect phone numbers, IDs, bank cards, emails and secrets in images and cover them. Zero upload."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 keywords = ["privacy", "redaction", "screenshot", "ocr", "pii"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -21,8 +21,8 @@ dependencies = ["Pillow>=9"]
 
 [project.optional-dependencies]
 ocr = ["pytesseract>=0.3.10"]
-rapid = ["rapidocr-onnxruntime==1.4.4"]
-windows = ["rapidocr-onnxruntime==1.4.4", "pyinstaller>=6.12,<7"]
+rapid = ["rapidocr-onnxruntime==1.4.4", "opencv-python>=4.8,<5"]
+windows = ["rapidocr-onnxruntime==1.4.4", "opencv-python>=4.8,<5", "pyinstaller>=6.12,<7"]
 dev = ["pytest>=7"]
 
 [project.scripts]

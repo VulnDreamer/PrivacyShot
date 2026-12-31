@@ -1,30 +1,24 @@
 # PrivacyShot
 
-```text
-  ██████╗ ██████╗ ██╗██╗   ██╗ █████╗  ██████╗██╗   ██╗
-  ██╔══██╗██╔══██╗██║██║   ██║██╔══██╗██╔════╝╚██╗ ██╔╝
-  ██████╔╝██████╔╝██║██║   ██║███████║██║      ╚████╔╝
-  ██╔═══╝ ██╔══██╗██║╚██╗ ██╔╝██╔══██║██║       ╚██╔╝
-  ██║     ██║  ██║██║ ╚████╔╝ ██║  ██║╚██████╗   ██║
-  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝  ╚═╝  ╚═╝ ╚═════╝   ╚═╝
-  ███████╗██╗  ██╗ ██████╗ ████████╗
-  ██╔════╝██║  ██║██╔═══██╗╚══██╔══╝
-  ███████╗███████║██║   ██║   ██║
-  ╚════██║██╔══██║██║   ██║   ██║
-  ███████║██║  ██║╚██████╔╝   ██║
-  ╚══════╝╚═╝  ╚═╝ ╚═════╝    ╚═╝
-        mask it before you share it · 100% local
+## Review screenshots locally · v0.4.0
+
+[Windows x64 ZIP](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-windows-x64.zip) · [Android APK (test key)](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-android.apk) · [简体中文](https://github.com/VulnDreamer/PrivacyShot/blob/main/README.zh-CN.md)
+
+Select up to 20 still images. The web UI and Android app locate QR codes and recheck the rendered copy for sensitive text and codes. Review it visually before sharing. Text recognition on tall screenshots uses overlapping tiles with RapidOCR and ML Kit. These checks can miss content.
+
+- **Windows** · Use Win + Shift + S and paste with Ctrl + V, or drop files. Zoom to actual size, adjust masks, check the preview and approve each image. Download approved copies as a numbered ZIP or individual PNGs. Editing cancels approval. Reloading clears the queue. Each input must be at most 32 MiB, 32 MP and 32,767 pixels per side. For more than about 35 MiB of output use individual PNGs.
+- **Android** · Select or share multiple images. Review the preview before saving or sharing. Saving advances to the next image. Skipping discards edits. The queue is temporary. Limit 24 MP per image.
+- **Python 3.10+** · Install the local UI with the OCR and QR dependencies using the commands below. The CLI scan and redact commands continue to use text detection only.
+
+```bash
+python -m pip install "privacyshot[rapid]==0.4.0"
+privacyshot serve --open-browser
 ```
 
-Local-only screenshot privacy redaction. Drop in a screenshot, PrivacyShot
-finds phone numbers, ID numbers, bank cards, emails and secrets in the text,
-and covers them — **on your device. No cloud OCR or automatic uploads.**
-The original file is never overwritten.
+## Windows x64 · v0.4.0
 
-## Windows x64 · v0.2.0
-
-[Download the ZIP and its SHA-256 file](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.2.0).
-Compare `Get-FileHash .\PrivacyShot-v0.2.0-windows-x64.zip` to the checksum.
+[Download the ZIP and its SHA-256 file](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.4.0).
+Compare `Get-FileHash .\PrivacyShot-v0.4.0-windows-x64.zip` to the checksum.
 Extract the **whole** ZIP and double-click `PrivacyShot.exe`. Keep the console open while
 using the local page. Close it to stop the server. No separate Python or OCR installation.
 The executable is **unsigned**. If SmartScreen warns, verify the source and hash first.
@@ -58,9 +52,9 @@ including overlaps. Custom hits are marked `custom`. Default image exports use a
 name with rules. Never put private text in manually chosen filenames. Review the image
 before sharing. OCR can miss text, and blur or mosaic can leave clues.
 
-## Android · v0.3.0
+## Android · v0.4.0
 
-[Download the test-signed APK and SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.3.0).
+[Download the test-signed APK and SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.4.0).
 Android 10+ (API 29, target 35). Supports arm64-v8a, armeabi-v7a, x86 and x86_64.
 The app uses bundled ML Kit Chinese/Latin OCR. The merged manifest has **no INTERNET
 permission** and requests no broad storage access. Select a local image in the system

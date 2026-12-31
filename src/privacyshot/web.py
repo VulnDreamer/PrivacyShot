@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import io
+import zipfile
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -32,6 +33,41 @@ def _encode_image(img: Image.Image) -> str:
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
+def qr_boxes(img):
+    """Locate QR corners only. Do not decode or follow the contents."""
+    try:
+        import cv2
+        import numpy as np
+        gray = np.asarray(img.convert("L"))
+        detector = cv2.QRCodeDetector()
+        ok, points = detector.detectMulti(gray)
+        if not ok:
+            ok, points = detector.detect(gray)
+        if not ok:
+            return []
+        return [[max(0, int(x)), max(0, int(y)), min(img.width, int(r)),
+                 min(img.height, int(b))]
+                for quad in points
+                for x, y in [np.floor(quad.min(axis=0))]
+                for r, b in [np.ceil(quad.max(axis=0))]]
+    except Exception:
+        return None
+
+
+def api_archive(payload):
+    images = payload["images"]
+    if not 1 <= len(images) <= 20:
+        raise ValueError("Invalid count")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        for i, data in enumerate(images, 1):
+            raw = base64.b64decode(data, validate=True)
+            if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+                raise ValueError("Expected PNG")
+            archive.writestr(f"PrivacyShot-{i:02}.png", raw)
+    return {"archive": base64.b64encode(buf.getvalue()).decode("ascii")}
+
+
 def api_detect(payload: dict) -> dict:
     """Core of POST /api/detect — testable without a server."""
     img = _decode_image(payload["image_base64"])
@@ -43,7 +79,8 @@ def api_detect(payload: dict) -> dict:
     else:
         tblocks, status = extract_blocks(img)
     findings = detect(tblocks, regions=payload.get("regions"), rules=load_rules())
-    return {"findings": [f.to_dict() for f in findings],
+    return {"qr": qr_boxes(img) if payload.get("qr") else [],
+            "findings": [f.to_dict() for f in findings],
             "ocr_status": status,
             "width": img.width, "height": img.height}
 
@@ -120,6 +157,8 @@ class _Handler(BaseHTTPRequestHandler):
                     result = {"rules": load_rules()}
             elif self.path == "/api/detect":
                 result = api_detect(payload)
+            elif self.path == "/api/archive":
+                result = api_archive(payload)
             elif self.path == "/api/redact":
                 result = api_redact(payload)
             else:

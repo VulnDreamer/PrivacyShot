@@ -12,6 +12,7 @@ import android.view.*
 import android.widget.*
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
@@ -28,7 +29,26 @@ import kotlin.math.*
 class MainActivity : ComponentActivity() {
     private val pool = Executors.newSingleThreadExecutor()
     private val prefs by lazy { getSharedPreferences("local", MODE_PRIVATE) }
-    private val pick = registerForActivityResult(PickVisualMedia()) { it?.let(::load) }
+    private val pick = registerForActivityResult(PickMultipleVisualMedia(20)) { startQueue(it) }
+    private var queue = emptyList<Uri>()
+    private var position = 0
+    private var codes: List<Finding>? = null
+    private lateinit var next: Button
+
+    private fun startQueue(items: List<Uri>) {
+        if (items.isEmpty() || busy) return
+        if (items.size > 20 || items.any { it.scheme != "content" }) {
+            update("请选择 1–20 张本地图片")
+            return
+        }
+        queue = items.toList()
+        position = 0
+        load(queue.first())
+    }
+
+    private fun advance() {
+        if (position < queue.lastIndex) load(queue[++position])
+    }
     private val blue = 0xff002fa7.toInt()
     private val ink = 0xff172134.toInt()
     private val controls = mutableListOf<Button>()
@@ -104,7 +124,7 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             addView(ImageView(context).apply { setImageResource(R.drawable.ic_mark) },dp(60),dp(60))
             addView(label("分享前，先遮住隐私",21,true).apply { gravity = Gravity.CENTER; setPadding(0,dp(20),0,dp(6)) })
-            addView(label("选一张截图，或从相册分享到这里").apply { gravity = Gravity.CENTER })
+            addView(label("可多选 20 张，逐张复查后保存").apply { gravity = Gravity.CENTER })
         }
         stage.addView(empty)
         root.addView(stage, LinearLayout.LayoutParams(-1,0,1f))
@@ -114,7 +134,11 @@ class MainActivity : ComponentActivity() {
             adapter = ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,
                 listOf("纯黑遮挡","马赛克","模糊"))
         }
-        root.addView(panel(false).apply { cell(choose); cell(styles) })
+        next = button("下一张") {
+            AlertDialog.Builder(this).setMessage("跳过当前图片？未保存的编辑将丢失。")
+                .setNegativeButton("取消", null).setPositiveButton("跳过") { _, _ -> advance() }.show()
+        }
+        root.addView(panel(false).apply { cell(choose); cell(styles); cell(next) })
         save = button("保存副本",true) { export(false) }
         share = button("分享副本") { export(true) }
         root.addView(panel(false).apply { cell(save); cell(share) })
@@ -131,22 +155,33 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     private fun receive(intent: Intent) {
-        if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("image/") != true) return
+        if (intent.type?.startsWith("image/") != true) return
+        if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            val items = runCatching { intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+                ?.filterIsInstance<Uri>().orEmpty() }.getOrDefault(emptyList())
+            startQueue(items)
+            return
+        }
+        if (intent.action != Intent.ACTION_SEND) return
         val uri = runCatching { intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) }.getOrNull()
             ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
-        if (uri != null) load(uri)
+        if (uri != null) startQueue(listOf(uri))
     }
 
     private fun update(message: String? = null) {
         val loaded = board.source != null
         empty.visibility = if (loaded || busy) View.GONE else View.VISIBLE
         board.isEnabled = !busy
+        styles.isEnabled = !busy
+        next.visibility = if (position < queue.lastIndex) View.VISIBLE else View.GONE
         choose.text = if (loaded) "更换图片" else "选择图片"
         for (b in controls) {
             b.isEnabled = !busy && ((b != save && b != share) || board.boxes.isNotEmpty())
             b.alpha = if (b.isEnabled) 1f else 0.42f
         }
-        status.text = message ?: if (loaded) "共 ${board.boxes.size} 处遮挡  ·  请检查是否遗漏" else "仅在本机处理  ·  无联网权限"
+        val prefix = if (queue.size > 1) "${position+1}/${queue.size}  ·  " else ""
+        status.text = prefix + (message ?: if (loaded)
+            "${board.boxes.size} 处遮挡  ·  二维码 ${codes?.size ?: "未检测"}" else "仅在本机处理  ·  无联网权限")
     }
 
     private fun load(uri: Uri) {
@@ -164,10 +199,13 @@ class MainActivity : ComponentActivity() {
                     decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 }
             }.getOrNull()
+            val qr = image?.let { runCatching { LocalOcr.codes(it) }.getOrNull() }
             val text = image?.let { runCatching { LocalOcr.read(it) }.getOrNull() }
             runOnUiThread {
                 if (id != generation || isDestroyed) return@runOnUiThread
                 board.reset(image)
+                codes = qr
+                board.auto(qr.orEmpty())
                 blocks = text.orEmpty()
                 busy = false
                 when {
@@ -192,7 +230,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 if (id != generation || isDestroyed) return@runOnUiThread
                 busy = false
-                board.auto(result.getOrDefault(emptyList()))
+                board.auto(result.getOrDefault(emptyList()) + codes.orEmpty())
                 update(if (result.isFailure) "匹配失败，请检查本地规则" else null)
             }
         }
@@ -292,10 +330,52 @@ class MainActivity : ComponentActivity() {
         val style = Style.entries[styles.selectedItemPosition]
         val id = ++generation
         busy = true
+        update("正在复查脱敏副本…")
+        pool.execute {
+            val output = runCatching { Render.apply(input, boxes, style) }.getOrNull()
+            val remaining = output?.let {
+                runCatching {
+                    Detector.detect(LocalOcr.read(it), prefs.getStringSet("regions",null)
+                        ?: Detector.regions.toSet(), rules()).size + LocalOcr.codes(it).size
+                }.getOrNull()
+            }
+            runOnUiThread {
+                if (id != generation || isDestroyed || isFinishing) return@runOnUiThread
+                if (output == null) {
+                    busy = false
+                    update("生成失败，请尝试较小图片")
+                    return@runOnUiThread
+                }
+                val summary = when (remaining) {
+                    null -> "复查未完成，请仔细核对"
+                    0 -> "未检出残留，请目视核对"
+                    else -> "仍发现 $remaining 处疑似敏感信息"
+                }
+                val preview = ImageView(this).apply {
+                    setImageBitmap(output)
+                    adjustViewBounds = true
+                    maxHeight = (resources.displayMetrics.heightPixels * 0.5).toInt()
+                }
+                val dialog = AlertDialog.Builder(this).setTitle(summary)
+                    .setMessage(if (style == Style.BLACK) "确认没有遗漏后再继续。" else "模糊和马赛克可能保留信息，建议使用纯黑。")
+                    .setView(preview).setNegativeButton("返回编辑", null)
+                    .setPositiveButton(if (send) "确认分享" else "确认保存") { _, _ ->
+                        if (id == generation) writeCopy(output, send, id)
+                    }.create()
+                dialog.setOnDismissListener {
+                    if (id == generation && !writing) { busy = false; update() }
+                }
+                dialog.show()
+            }
+        }
+    }
+
+    private var writing = false
+    private fun writeCopy(output: Bitmap, send: Boolean, id: Int) {
+        writing = true
         update("正在生成副本…")
         pool.execute {
             val result = runCatching {
-                val output = Render.apply(input, boxes, style)
                 val name = "PrivacyShot_${System.currentTimeMillis()}_redacted.png"
                 if (send) {
                     val dir = File(cacheDir,"redacted").apply { mkdirs() }
@@ -308,7 +388,9 @@ class MainActivity : ComponentActivity() {
             }
             runOnUiThread {
                 if (id != generation || isDestroyed) return@runOnUiThread
+                writing=false
                 busy=false
+                if (!send && result.isSuccess && position < queue.lastIndex) { advance(); return@runOnUiThread }
                 update(if (result.isFailure) "导出失败，请检查可用空间" else if (!send) "已保存至 Pictures/PrivacyShot" else null)
                 if (send && result.isSuccess) {
                     val intent = Intent(Intent.ACTION_SEND).apply {
