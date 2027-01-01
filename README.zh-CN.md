@@ -1,19 +1,33 @@
-# PrivacyShot 截图隐私打码
+# PrivacyShot
 
-## 本机复核截图 · v0.4.0
+[English](README.md) · **简体中文** · [v0.4.0](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.4.0) · [PyPI](https://pypi.org/project/privacyshot/0.4.0/) · [MIT](LICENSE)
 
-[Windows x64 免安装包](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-windows-x64.zip) · [Android 测试签名 APK](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-android.apk)
+分享截图前，在本机遮住手机号、邮箱、证件号和二维码。PrivacyShot 会再次检查打码后的图片，原图保持不变。
 
-网页和安卓端一次可选 20 张静态图片，支持二维码定位、长截图分段文字识别和脱敏副本复查。复查仍可能漏检，请目视检查后分享。
+| 平台 | 下载 | 使用说明 |
+| --- | --- | --- |
+| Windows x64 | [免安装 ZIP](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-windows-x64.zip) · [SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-windows-x64.zip.sha256) | 内置 RapidOCR，完整解压后运行 `PrivacyShot.exe`。程序未签名。 |
+| Android 10+ | [APK](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-android.apk) · [SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-android.apk.sha256) | 内置中英文识别模型，沿用 0.3.0 测试签名。 |
+| Python 3.10+ | [PyPI](https://pypi.org/project/privacyshot/0.4.0/) | 安装下方的 `rapid` 扩展后可用本地网页界面。 |
 
-- **Windows** · 按 Win + Shift + S 截图，再回到页面按 Ctrl + V。也可拖入多张图片。按原图大小查看、补框、预览并确认后，可单独下载 PNG 或导出已确认的 ZIP。修改遮挡后须重新确认。刷新页面会清空队列。每张最多 32 MiB、3200 万像素，单边不超过 32767 像素。输出总量超过约 35 MiB 时请逐张导出。
-- **Android** · 可从相册多选或分享多张图片，保存和分享前均需核对预览。保存后自动前进，跳过会丢弃本张编辑。队列临时保留，每张最多 2400 万像素。
-- **Python 3.10+** · 以下命令安装带 OCR 和二维码依赖的本地网页工具。命令行 scan 和 redact 仍仅检测文字。
+## 第一次打码
+
+1. 导入最多 20 张静态图片。Windows 可用 `Win + Shift + S` 截图，再回到页面按 `Ctrl + V`。Android 可从相册多选或分享给 PrivacyShot。
+2. 检查识别框，拖动补框，点击移除误选。长截图会分段识别文字。敏感内容建议用**纯黑遮挡**，马赛克和模糊可能留下线索。
+3. 查看实际输出的副本。即使复查没有发现匹配项，也请放大核对边缘和小字。Windows 可以导出单张 PNG 或只包含已确认副本的 ZIP。Android 保存后自动进入下一张。
+
+![Windows 批量复核队列，使用虚构订单演示文字和二维码标记](https://raw.githubusercontent.com/VulnDreamer/PrivacyShot/v0.4.0/docs/windows-v040.png)
+
+Windows 每张最多 32 MiB、3200 万像素，单边不超过 32,767 像素。输出总量超过约 35 MiB 时请逐张导出。改动遮挡会取消该图的确认，刷新页面会清空队列。Android 每张最多 2400 万像素，跳过会放弃当前编辑。
+
+## 用 Python 启动本地界面
 
 ```bash
 python -m pip install "privacyshot[rapid]==0.4.0"
 privacyshot serve --open-browser
 ```
+
+命令行的 `scan` 和 `redact` 只检测文字。二维码定位与副本复查请使用网页或 Android 应用。
 
 ## Windows x64 · v0.4.0
 
@@ -50,6 +64,8 @@ OCR 可能漏识别，马赛克与模糊也可能保留线索，分享前请复�
 
 ## Android · v0.4.0
 
+<img width="290" src="https://raw.githubusercontent.com/VulnDreamer/PrivacyShot/v0.4.0/docs/android-v040.png" alt="Android 保存前复查">
+
 [下载测试签名 APK 和 SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.4.0)。
 支持 Android 10 及以上（最低 API 29，目标 API 35），包含 arm64-v8a、armeabi-v7a、
 x86、x86_64。内置 ML Kit 中文和拉丁文字识别模型。合并后的清单**没有 INTERNET
@@ -63,10 +79,12 @@ x86、x86_64。内置 ML Kit 中文和拉丁文字识别模型。合并后的清
 换签的版本无法直接覆盖安装，卸载或换机可能丢失本地规则。
 
 源码构建使用 JDK 17、Android SDK 35 与 build-tools 35.0.0，进入 `android/`
-运行 `gradlew.bat testDebugUnitTest assembleDebug`。详见[验收记录](docs/android-v0.3.0.md)
+运行 `gradlew.bat testDebugUnitTest assembleDebug`。详见[0.3.0 历史验收记录](docs/android-v0.3.0.md)
 和[协作说明](CONTRIBUTING.md)。
 
-## 安装
+## 从源码安装
+
+以下命令在仓库根目录运行，建议使用独立虚拟环境。
 
 ```bash
 pip install -e .            # 核心（只需 Pillow）
@@ -151,7 +169,7 @@ privacyshot serve                                        # 本地网页界面 12
 - 原图永不覆盖（`-o` 与原图相同会被 CLI 拒绝）。
 - OCR（如安装）同样在本地运行（RapidOCR 或 Tesseract）。
 
-## 已知局限（实话）
+## 已知局限
 
 - 检测质量取决于喂进来的 OCR 文字和框；文字块内某个匹配的框是按
   字符位置比例*估算*后，再向两侧安全扩张约 1.2 个字符宽——因为紧贴的
@@ -162,6 +180,8 @@ privacyshot serve                                        # 本地网页界面 12
 - 这是打码*辅助*工具：发图前请自己再看一眼结果。
 
 ## 测试
+
+[Windows 浏览器验收脚本](tools/smoke_windows.py) · [Android 离线测试](android/app/src/androidTest/java/io/github/vulndreamer/privacyshot/OfflineTest.kt)
 
 ```bash
 pip install -e ".[dev]" && python -m pytest -q

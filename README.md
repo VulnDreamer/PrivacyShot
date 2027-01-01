@@ -1,19 +1,33 @@
 # PrivacyShot
 
-## Review screenshots locally · v0.4.0
+**English** · [简体中文](README.zh-CN.md) · [v0.4.0](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.4.0) · [PyPI](https://pypi.org/project/privacyshot/0.4.0/) · [MIT](LICENSE)
 
-[Windows x64 ZIP](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-windows-x64.zip) · [Android APK (test key)](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-android.apk) · [简体中文](https://github.com/VulnDreamer/PrivacyShot/blob/main/README.zh-CN.md)
+Mask phone numbers, email addresses, IDs and QR codes before sharing a screenshot. PrivacyShot checks the rendered copy on your device and leaves the original intact.
 
-Select up to 20 still images. The web UI and Android app locate QR codes and recheck the rendered copy for sensitive text and codes. Review it visually before sharing. Text recognition on tall screenshots uses overlapping tiles with RapidOCR and ML Kit. These checks can miss content.
+| Platform | Download | Getting started |
+| --- | --- | --- |
+| Windows x64 | [Portable ZIP](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-windows-x64.zip) · [SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-windows-x64.zip.sha256) | Extract the full archive and run `PrivacyShot.exe`. Includes RapidOCR. Unsigned. |
+| Android 10+ | [APK](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-android.apk) · [SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/download/v0.4.0/PrivacyShot-v0.4.0-android.apk.sha256) | Bundled Chinese and Latin OCR. Uses the same test certificate as 0.3.0. |
+| Python 3.10+ | [PyPI](https://pypi.org/project/privacyshot/0.4.0/) | Install the `rapid` extra below for the local web interface. |
 
-- **Windows** · Use Win + Shift + S and paste with Ctrl + V, or drop files. Zoom to actual size, adjust masks, check the preview and approve each image. Download approved copies as a numbered ZIP or individual PNGs. Editing cancels approval. Reloading clears the queue. Each input must be at most 32 MiB, 32 MP and 32,767 pixels per side. For more than about 35 MiB of output use individual PNGs.
-- **Android** · Select or share multiple images. Review the preview before saving or sharing. Saving advances to the next image. Skipping discards edits. The queue is temporary. Limit 24 MP per image.
-- **Python 3.10+** · Install the local UI with the OCR and QR dependencies using the commands below. The CLI scan and redact commands continue to use text detection only.
+## Redact your first screenshot
+
+1. Select up to 20 still images. On Windows, capture with `Win + Shift + S` and paste with `Ctrl + V`. On Android, select multiple images or share them to PrivacyShot.
+2. Drag to cover missed areas and tap a box to remove it. RapidOCR and ML Kit read tall screenshots in overlapping sections. Choose **solid black** for sensitive content. Blur and mosaic can leave clues.
+3. Inspect the rendered copy, including small text and edges, even when the second check finds no matches. Windows exports a PNG or a ZIP containing only approved copies. Android advances after saving.
+
+![Windows review queue showing text and QR highlights on a fictional order](https://raw.githubusercontent.com/VulnDreamer/PrivacyShot/v0.4.0/docs/windows-v040.png)
+
+Windows accepts up to 32 MiB and 32 megapixels per image, with a maximum side of 32,767 pixels. Export individual PNGs if the combined output exceeds about 35 MiB. Edits invalidate approval and reloading clears the queue. Android accepts up to 24 megapixels per image. Skipping discards edits.
+
+## Start the local web interface with Python
 
 ```bash
 python -m pip install "privacyshot[rapid]==0.4.0"
 privacyshot serve --open-browser
 ```
+
+The `scan` and `redact` commands detect text only. Use the web UI or Android app for QR detection and output checks.
 
 ## Windows x64 · v0.4.0
 
@@ -54,6 +68,8 @@ before sharing. OCR can miss text, and blur or mosaic can leave clues.
 
 ## Android · v0.4.0
 
+<img width="290" src="https://raw.githubusercontent.com/VulnDreamer/PrivacyShot/v0.4.0/docs/android-v040.png" alt="Android preview before saving">
+
 [Download the test-signed APK and SHA-256](https://github.com/VulnDreamer/PrivacyShot/releases/tag/v0.4.0).
 Android 10+ (API 29, target 35). Supports arm64-v8a, armeabi-v7a, x86 and x86_64.
 The app uses bundled ML Kit Chinese/Latin OCR. The merged manifest has **no INTERNET
@@ -71,9 +87,11 @@ so a build signed with another key cannot update it in place.
 
 Build from `android/` with JDK 17, Android SDK 35 and build-tools 35.0.0.
 Run `./gradlew testDebugUnitTest assembleDebug` or use `gradlew.bat` on Windows.
-See [verification](docs/android-v0.3.0.md) and [contributing](CONTRIBUTING.md).
+See [0.3.0 verification notes](docs/android-v0.3.0.md) and [contributing](CONTRIBUTING.md).
 
-## Install
+## Install from source
+
+Run these commands from the repository root, preferably in a virtual environment.
 
 ```bash
 pip install -e .            # core (Pillow only)
@@ -169,7 +187,7 @@ or parentheses to reduce false positives. Use `--regions cn,us,...`
 - Originals are never overwritten (the CLI refuses `-o` equal to the input).
 - OCR, when installed, also runs locally (RapidOCR or Tesseract).
 
-## Limitations (honest list)
+## Limitations
 
 - Detection is only as good as the OCR text/boxes feeding it; the box of a
   match inside a text block is *estimated* proportionally by character offset
@@ -183,6 +201,8 @@ or parentheses to reduce false positives. Use `--regions cn,us,...`
 - This is a redaction *aid*: always eyeball the result before sharing.
 
 ## Tests
+
+[Windows browser smoke test](tools/smoke_windows.py) · [Android offline tests](android/app/src/androidTest/java/io/github/vulndreamer/privacyshot/OfflineTest.kt)
 
 ```bash
 pip install -e ".[dev]" && python -m pytest -q
